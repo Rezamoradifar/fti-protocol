@@ -49,6 +49,11 @@ class EditorialTests(unittest.TestCase):
                     hour, self.day + timedelta(days=offset), self.state, self.config, self.observed)
                 titles.add(title)
                 self.assertIn("Block 12,345,678", caption)
+                self.assertTrue(caption.startswith(title + "\n\n"))
+                localized = [line.split(" · ", 1)[0] for line in caption.splitlines()
+                             if line.startswith(("العربية · ", "Türkçe · ", "中文 · ",
+                                                 "Русский · ", "Español · ", "فارسی · "))]
+                self.assertEqual(localized, ["العربية", "Türkçe", "中文", "Русский", "Español", "فارسی"])
                 self.assertEqual(len(panels), 3)
                 self.assertEqual(caption.count("#"), 4)
                 self.assertLessEqual(len(caption.encode("utf-16-le")) // 2, 1024)
