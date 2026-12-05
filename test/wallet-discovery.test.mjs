@@ -31,6 +31,18 @@ test('WalletConnect starts pairing through enable and silent reconnect never ope
  assert.deepEqual(await requestWalletAccounts(selected),['connected']);assert.equal(pairing,1);
  assert.deepEqual(await requestWalletAccounts(selected,true),['restored']);assert.equal(method,'eth_accounts');assert.equal(pairing,1);
 });
+test('a remote wallet approval after 90 seconds completes on the original request',async context=>{
+ context.mock.timers.enable({apis:['setTimeout']});
+ let requests=0;
+ const selected={remote:true,provider:{
+  request:()=>assert.fail('unexpected account request'),
+  enable(){requests++;return new Promise(resolve=>setTimeout(()=>resolve(['approved']),90000));}
+ }};
+ const approval=requestWalletAccounts(selected);
+ context.mock.timers.tick(90000);
+ assert.deepEqual(await approval,['approved']);
+ assert.equal(requests,1);
+});
 test('requests permission only from the selected injected wallet',async()=>{
  let method;
  const selected={provider:{request:async args=>{method=args.method;return ['chosen'];},enable:()=>assert.fail('injected wallet must use request')}};

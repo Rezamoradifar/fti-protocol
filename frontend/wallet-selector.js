@@ -53,9 +53,14 @@ async function accountDeadline(request,silent,timeoutMs){
  if(!Number.isFinite(timeoutMs)||timeoutMs<=0)throw Error('Invalid wallet connection timeout.');
  let timer;try{return await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Object.assign(Error(silent?'Wallet reconnection timed out. Press Connect wallet to choose again.':'Wallet approval is still pending. Open your wallet to finish connecting, then try Connect again.'),{code:silent?'FTI_WALLET_RECONNECTION_TIMEOUT':'FTI_WALLET_AUTHORIZATION_TIMEOUT'})),timeoutMs);})]);}finally{clearTimeout(timer);}
 }
-export async function requestWalletAccounts(selected,silent=false,timeoutMs=silent?5000:60000){
+export async function requestWalletAccounts(selected,silent=false,timeoutMs){
  if(!selected?.provider||typeof selected.provider.request!=='function')throw Error('Wallet provider is unavailable.');
  const request=silent?selected.provider.request({method:'eth_accounts'}):selected.authorization||beginAuthorization(selected);
+ if(timeoutMs===undefined){
+  // The WalletConnect adapter owns the proposal deadline and the QR cancel action.
+  if(selected.remote&&!silent)return request;
+  timeoutMs=silent?5000:60000;
+ }
  return accountDeadline(request,silent,timeoutMs);
 }
 export function chooseWallet({silent=false,projectId,chainId,authorize=false,forceChoose=false}={}) {
