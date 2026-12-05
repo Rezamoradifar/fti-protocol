@@ -142,28 +142,32 @@ def choose_path(dump):
 
 
 def render(http_listen, tls_listen, routes, tls):
-    names = " ".join(NAMES)
-    config = f"""{MARKER}
+    return render_aliases(http_listen, tls_listen, routes, NAMES, MARKER, WEBROOT, CERT if tls else None)
+
+
+def render_aliases(http_listen, tls_listen, routes, domains, marker, webroot, certificate):
+    names = " ".join(domains)
+    config = f"""{marker}
 server {{
     listen {http_listen};
     server_name {names};
-    location ^~ /.well-known/acme-challenge/ {{ root {WEBROOT}; default_type text/plain; }}
+    location ^~ /.well-known/acme-challenge/ {{ root {webroot}; default_type text/plain; }}
     location / {{ return 301 https://$host$request_uri; }}
 }}
 """
-    if tls:
+    if certificate is not None:
         config += f"""server {{
     listen {tls_listen} ssl;
     server_name {names};
-    ssl_certificate {CERT}/fullchain.pem;
-    ssl_certificate_key {CERT}/privkey.pem;
+    ssl_certificate {certificate}/fullchain.pem;
+    ssl_certificate_key {certificate}/privkey.pem;
     {routes}
 }}
 """
     return config.encode()
 
 
-def write(path, data):
+def write(path, data, mode=0o644):
     if data is None:
         path.unlink(missing_ok=True)
         return
@@ -173,7 +177,7 @@ def write(path, data):
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-            os.fchmod(stream.fileno(), 0o644)
+            os.fchmod(stream.fileno(), mode)
         os.replace(name, path)
     finally:
         Path(name).unlink(missing_ok=True)
