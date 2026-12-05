@@ -1,0 +1,79 @@
+name: FTI website access notice for 5 December
+on:
+  push:
+    branches: ['delivery/fti-site-access-20261205']
+    paths: ['.github/workflows/fti-site-access-20261205.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fti-website-access-notice-20261205
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'Rezamoradifar/fti-protocol' &&
+      github.run_attempt == 1 &&
+      github.event.head_commit.message == 'Post the FTI website access notice for 2026-12-05'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Load the official channel publisher
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 61994c47929fad36758b6a3ead8deec5308c0db3
+          persist-credentials: false
+
+      - name: Install publisher dependencies
+        run: sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends python3-pil python3-requests
+
+      - name: Confirm the domain is still on hold
+        shell: python
+        run: |
+          import json
+          from datetime import date, datetime, timezone
+          from urllib.request import Request, urlopen
+
+          if datetime.now(timezone.utc).date() != date(2026, 12, 5):
+              raise SystemExit("This dated notice has expired.")
+          request = Request(
+              "https://rdap.verisign.com/com/v1/domain/ftiprotocol.com",
+              headers={"Accept": "application/rdap+json", "User-Agent": "FTI-Status/1.0"},
+          )
+          with urlopen(request, timeout=20) as response:
+              record = json.load(response)
+          if (record.get("ldhName", "").lower() != "ftiprotocol.com"
+                  or "clienthold" not in {"".join(s.lower().split()) for s in record.get("status", [])}):
+              raise SystemExit("The registry no longer confirms the domain hold.")
+
+      - name: Post the notice and verify the Telegram receipt
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        shell: /usr/bin/python3 {0}
+        run: |
+          import runpy
+          from html import escape
+
+          publisher = runpy.run_path("marketing/telegram/publish-mainnet-card.py")
+          publisher["verify_bot"]()
+          title = "FTI website access update"
+          body = (
+              "The FTI website and member dashboard are currently unavailable because the domain is on hold. "
+              "We don’t have a confirmed time for service to resume.\n\n"
+              "We haven’t verified a backup link or IP address. If you receive one, "
+              "please don’t sign in or connect your wallet there.\n\n"
+              "Check this channel for updates."
+          )
+          receipt = publisher["telegram"]("sendMessage", {
+              "chat_id": publisher["CHANNEL"],
+              "parse_mode": "HTML",
+              "text": f"<b>{escape(title)}</b>\n\n{escape(body)}",
+          })
+          message_id = receipt.get("message_id")
+          if (receipt.get("chat", {}).get("id") != publisher["CHANNEL"]
+                  or receipt.get("text") != f"{title}\n\n{body}"
+                  or not isinstance(message_id, int) or message_id <= 0):
+              raise SystemExit("The Telegram receipt did not confirm the expected channel and notice.")
+          print(f"Verified Telegram publication: https://t.me/{publisher['HANDLE']}/{message_id}")
