@@ -1,0 +1,64 @@
+name: Confirm the official FTI Telegram title
+on:
+  push:
+    branches: ['delivery/fti-channel-title-20261211']
+    paths: ['.github/workflows/fti-channel-title-20261211.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    if: github.repository == 'Rezamoradifar/fti-protocol' && github.event.head_commit.message == 'Set the official Telegram channel title to FTI Protocol'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9908598cb0aa045a322d3ef723759d6cb352515f
+          persist-credentials: false
+      - name: Load publisher dependencies
+        run: sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends python3-pil python3-requests
+      - name: Set and confirm the channel display title
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        shell: /usr/bin/python3 {0}
+        run: |
+          import json
+          import runpy
+          from time import sleep
+
+          publisher = runpy.run_path("marketing/telegram/publish-mainnet-card.py")
+          telegram = publisher["telegram"]
+          channel_id = publisher["CHANNEL"]
+          handle = publisher["HANDLE"]
+          expected = "FTI Protocol"
+
+          def official_chat():
+              chat = telegram("getChat", {"chat_id": channel_id})
+              if (chat["id"] != channel_id or chat["type"] != "channel"
+                      or chat.get("username") != handle):
+                  raise SystemExit("Channel identity mismatch")
+              return chat
+
+          bot = telegram("getMe")
+          if bot["username"] != "FTIProtocol_OfficialBot":
+              raise SystemExit("Unexpected bot account")
+          before = official_chat()["title"]
+          print("PREVIOUS_TITLE " + json.dumps(before), flush=True)
+          if before != expected:
+              member = telegram("getChatMember", {"chat_id": channel_id, "user_id": bot["id"]})
+              if member.get("status") != "creator" and member.get("can_change_info") is not True:
+                  raise SystemExit("The official bot lacks can_change_info in the official channel")
+              try:
+                  telegram("setChatTitle", {"chat_id": channel_id, "title": expected})
+              except RuntimeError as error:
+                  print(f"Title request returned {error}. Reading the current title.", flush=True)
+          for delay in (0, 2, 4):
+              if delay:
+                  sleep(delay)
+              if official_chat()["title"] == expected:
+                  print(f"VERIFIED_TITLE {expected} https://t.me/{handle}", flush=True)
+                  break
+          else:
+              raise SystemExit("Telegram did not confirm the requested title")
