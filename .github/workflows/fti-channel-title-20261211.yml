@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   title:
-    if: github.repository == 'Rezamoradifar/fti-protocol' && github.event.head_commit.message == 'Set the official Telegram channel title to FTI Protocol'
+    if: github.repository == 'Rezamoradifar/fti-protocol' && github.event.head_commit.message == 'Restore the official FTI Telegram display title'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -32,7 +32,7 @@ jobs:
           telegram = publisher["telegram"]
           channel_id = publisher["CHANNEL"]
           handle = publisher["HANDLE"]
-          expected = "FTI Protocol"
+          expected = "FTI Protocol | Official"
 
           def official_chat():
               chat = telegram("getChat", {"chat_id": channel_id})
