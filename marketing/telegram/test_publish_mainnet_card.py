@@ -41,6 +41,39 @@ class EditorialTests(unittest.TestCase):
     state = {"block": 12345678, "count": 61, "price": 2345000000000000000, "reserve": 345 * 10**18,
              "supply": 234 * 10**18, "tokenPaused": False, "paused": True}
 
+    def test_backup_snapshot_and_buttons_use_the_same_working_origin(self):
+        primary, backup = publisher["SITES"]
+        config = dict(self.config, binary=publisher["MEMBERSHIP"], token=publisher["TOKEN"], usd=publisher["USDT"])
+        state = dict(self.state, timestamp=int(self.observed.timestamp()))
+        load = publisher["load_snapshot"]
+        for fault in ("unreachable", "stale", "wrong_contract"):
+            with self.subTest(fault=fault):
+                def read(site, name):
+                    if site == primary:
+                        if fault == "unreachable":
+                            raise publisher["requests"].ConnectionError("offline")
+                        if fault == "wrong_contract":
+                            return dict(config, binary="0x0")
+                        if name == "state":
+                            return dict(state, timestamp=state["timestamp"] - 3601)
+                    return config if name == "config" else state
+
+                with patch.dict(load.__globals__, site_json=read), patch("builtins.print"):
+                    site, snapshot, deployment, observed = load(self.observed)
+                self.assertEqual((site, snapshot, deployment, observed), (backup, state, config, self.observed))
+                for hour, path in [(9, "/app/"), (13, "/token/"), (17, "/token/"), (21, "/app/")]:
+                    *_, buttons = publisher["edition"](hour, self.day, snapshot, deployment, observed, site=site)
+                    self.assertEqual(buttons["inline_keyboard"][0][0]["url"], "https://ftiprotocol.org" + path)
+
+    def test_unavailable_domains_stop_before_a_slot_is_claimed(self):
+        load = publisher["load_snapshot"]
+        offline = Mock(side_effect=publisher["requests"].ConnectionError("offline"))
+        with patch.dict(load.__globals__, site_json=offline), patch("builtins.print"):
+            with self.assertRaisesRegex(RuntimeError, "No current snapshot"):
+                load(self.observed)
+        self.assertEqual([call.args[0] for call in offline.call_args_list],
+                         ["https://ftiprotocol.net", "https://ftiprotocol.org"])
+
     def test_four_topics_have_rotating_copy_and_traceable_data(self):
         for hour in (9, 13, 17, 21):
             titles = set()
@@ -57,6 +90,7 @@ class EditorialTests(unittest.TestCase):
                 self.assertEqual(len(panels), 3)
                 self.assertEqual(caption.count("#"), 4)
                 self.assertLessEqual(len(caption.encode("utf-16-le")) // 2, 1024)
+                self.assertTrue(buttons["inline_keyboard"][0][0]["url"].startswith("https://ftiprotocol.net/"))
                 self.assertEqual(buttons["inline_keyboard"][0][-1]["url"], "https://bscscan.com/block/12345678")
             self.assertEqual(len(titles), 4)
 

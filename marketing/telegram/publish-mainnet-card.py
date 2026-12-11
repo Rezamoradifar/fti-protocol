@@ -17,9 +17,10 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 # Verification also loads this entry point using runpy from the repository root.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from channel_languages import translations
-from price_digest import daily_history, table
+from price_digest import TOKEN, USDT, daily_history, table
 
-SITE = "https://ftiprotocol.com"
+SITES = ("https://ftiprotocol.net", "https://ftiprotocol.org")
+MEMBERSHIP = "0x13ac3af4fe3e72dccffd52ab67e4d884b6d97df9"
 ART_ROOT = "https://raw.githubusercontent.com/Rezamoradifar/fti-protocol/1d3e831f01a0ae4bf14722864361ca85626b86a1/landing/src/assets"
 ARTWORK = {
     9: ("fti-emerald-orbit.webp", "81e5d3c955dc67dcaf0b45bddd25c15270ed8aeb307334f8ba0cf694a8937903"),
@@ -41,11 +42,42 @@ def get(url, *, headers=None):
     return response
 
 
+def site_json(site, name):
+    url = f"{site}/api/{name}"
+    response = get(url, headers={"Cache-Control": "no-cache"})
+    if response.url != url:
+        raise ValueError(f"Unexpected redirect from {url}")
+    document = response.json()
+    if not isinstance(document, dict):
+        raise ValueError(f"Expected a JSON object at {url}")
+    return document
+
+
+def load_snapshot(now):
+    for site in SITES:
+        try:
+            config = site_json(site, "config")
+            if (config.get("chainId") != 56 or str(config.get("binary")).lower() != MEMBERSHIP
+                    or str(config.get("token")).lower() != TOKEN or str(config.get("usd")).lower() != USDT):
+                raise ValueError("Unexpected FTI mainnet configuration")
+            state = site_json(site, "state")
+            if not -60 <= now.timestamp() - int(state["timestamp"]) <= 3600:
+                raise ValueError("Stale or future FTI snapshot")
+            if int(state["block"]) <= 0:
+                raise ValueError("Invalid source block")
+            observed = datetime.fromtimestamp(int(state["timestamp"]), timezone.utc)
+            print(f"Verified FTI snapshot from {site} at block {state['block']}", flush=True)
+            return site, state, config, observed
+        except (requests.RequestException, ValueError, TypeError, KeyError) as error:
+            print(f"FTI snapshot unavailable at {site}: {error}", file=sys.stderr, flush=True)
+    raise RuntimeError("No current snapshot from the official FTI domains")
+
+
 def amount(value, places):
     return f"{Decimal(int(value)).scaleb(-18):,.{places}f}"
 
 
-def edition(hour, day, state, config, observed, history=None):
+def edition(hour, day, state, config, observed, history=None, *, site=SITES[0]):
     genesis = {address.lower() for address in config["genesis"]}
     count = int(state["count"])
     if config["chainId"] != 56 or len(genesis) != 31 or count < len(genesis):
@@ -101,7 +133,7 @@ def edition(hour, day, state, config, observed, history=None):
     caption = f"{title}\n\n{reading}\n\n{localized}\n\n{note}\n\nBlock {block:,} · {stamp}\n\n#FTIProtocol #BNBChain #{category} #{topic}"
     if len(caption.encode("utf-16-le")) // 2 > 1024:
         raise ValueError("Telegram caption is too long")
-    buttons = {"inline_keyboard": [[{"text": button, "url": SITE + path},
+    buttons = {"inline_keyboard": [[{"text": button, "url": site + path},
                                     {"text": "View source block", "url": f"https://bscscan.com/block/{block}"}]]}
     if history:
         latest = history[max(history)]
@@ -316,14 +348,8 @@ def main():
         if not os.environ.get("TELEGRAM_BOT_TOKEN"):
             raise RuntimeError("Set the TELEGRAM_BOT_TOKEN Actions secret for the official channel bot")
         verify_bot()
-    state = get(SITE + "/api/state").json()
-    config = get(SITE + "/api/config").json()
-    observed = datetime.fromtimestamp(int(state["timestamp"]), timezone.utc)
-    if not -60 <= (now - observed).total_seconds() <= 3600:
-        raise RuntimeError("Current FTI snapshot is unavailable")
+    site, state, config, observed = load_snapshot(now)
     block = int(state["block"])
-    if block <= 0:
-        raise ValueError("Invalid source block")
     stamp = observed.strftime("%d %b %Y · %H:%M UTC")
     for hour in hours:
         history = None
@@ -331,7 +357,7 @@ def main():
             credential = os.environ.get("GITHUB_TOKEN")
             headers = {"Authorization": "Bearer " + credential} if credential else {}
             history = daily_history(config, state, headers, None if args.preview else os.environ["GITHUB_SHA"])
-        title, panels, caption, buttons = edition(hour, day, state, config, observed, history)
+        title, panels, caption, buttons = edition(hour, day, state, config, observed, history, site=site)
         if update_message:
             update_table(update_message, caption, buttons)
             continue
