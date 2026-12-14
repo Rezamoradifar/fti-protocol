@@ -4,7 +4,8 @@
 Build in an isolated checkout with npm run build:web, then
 FTI_STATIC_SERVICES=1 npm --prefix landing run build, then
 python3 tools/fti-web-refresh.py --pack PREVIOUS_PUBLIC_SNAPSHOT OUTPUT.pyz.
-On the VPS use the pinned, checksum-verified zipapp. No Node installation,
+For the public pages alone, use --pack-landing STUDIO_ZIPAPP OUTPUT.pyz
+after building with FTI_STATIC_SERVICES=1. On the VPS use the pinned zipapp. No Node installation,
 wallet access, DNS changes, restarts or contract calls are required there.
 """
 import argparse
@@ -97,7 +98,38 @@ def pack(previous, output):
         after[key + '.br'] = brotli(data)
         after[key + '.gz'] = gzip.compress(data, mtime=0)
     contents = dict(assets, **after)
-    marker = {'release': packed_hash(contents)[:20], 'dir': folder,
+    write_package(output, contents, folder, 'all')
+
+
+def pack_landing(studio, output):
+    # Send only new assets and the four public HTML documents. This update
+    # never replaces a wallet, account, admin or token-trading file.
+    check(digest(studio.read_bytes()) ==
+          '6cc832cbbd72f384c6de32b98c57ea20ebc423e6db738760e4670bbdf99eb235',
+          'Expected the original 1cb463139386809e587e release')
+    with zipfile.ZipFile(studio) as z:
+        old = json.loads(z.read('manifest.json'))['hashes']
+    dist = Path(__file__).resolve().parents[1] / 'landing/dist'
+    contents = {}
+    files = json.loads((dist / 'release.json').read_text())['files']
+    for name, sha in files.items():
+        key = 'landing/dist/' + name
+        if key.removesuffix('.gz').removesuffix('.br') not in ROUTES:
+            if not name.startswith('assets/') or name.endswith(('.gz', '.br')) or old.get(key) == sha:
+                continue
+        data = (dist / name).read_bytes()
+        check(digest(data) == sha, 'Changed build output: ' + key)
+        contents[key] = data
+    for key in ROUTES:
+        if key != PANEL:
+            check(b'data-fti-customer-entry' not in contents[key], 'Build with FTI_STATIC_SERVICES=1')
+            check(b'fti-boot' not in contents[key], 'Public loading card still present')
+    check(b'data-first-view' in contents[HOME], 'Missing pre-rendered homepage')
+    write_package(output, contents, '', 'landing')
+
+
+def write_package(output, contents, folder, scope):
+    marker = {'release': packed_hash(contents)[:20], 'dir': folder, 'scope': scope,
               'hashes': {k: digest(v) for k, v in contents.items()}}
     output.parent.mkdir(exist_ok=True, parents=True)
     with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -154,8 +186,8 @@ def fetch(path):
         return r.read()
 
 
-def verify(entries, read):
-    for key, routes in ROUTES.items():
+def verify(entries, read, pages=ROUTES):
+    for key, routes in pages.items():
         for route in routes:
             check(read(route) == entries[key], 'Route did not serve expected file: ' + route)
 
@@ -163,11 +195,22 @@ def verify(entries, read):
 def deploy(z, root, backups, mode, read=fetch, current=service_root):
     manifest = json.loads(z.read('manifest.json'))
     contents = {}
-    folder = manifest['dir']
-    check(re.fullmatch(r'fti-studio-[0-9a-f]{20}', folder), 'Invalid release identifier')
-    shells = {key + ext for key in ROUTES for ext in ('', '.gz', '.br')}
+    landing = manifest.get('scope') == 'landing'
+    pages = {k: v for k, v in ROUTES.items() if not landing or k != PANEL}
+    baseline = {k: SHELLS.get(k, DOCUMENT) for k in pages}
+    allowed = ('landing/dist/assets/',)
+    success = 'FTI_DIRECT_ACTIVE' if landing else 'FTI_STUDIO_ACTIVE'
+    if landing:
+        baseline = {k: 'e32538f8bd8316ed92e5be32536d3d8a00ce14c16a67e3ad655e67407ac91b53'
+                    for k in pages}
+        baseline[HOME] = '659d3ea544b527054eda2bfbf46090c76a1836642fe1a372cec34aa0725bd285'
+    else:
+        folder = manifest['dir']
+        check(re.fullmatch(r'fti-studio-[0-9a-f]{20}', folder), 'Invalid release identifier')
+        allowed += ('web/' + folder + '/',)
+    shells = {key + ext for key in pages for ext in ('', '.gz', '.br')}
     for key, sha in manifest['hashes'].items():
-        check(key in shells or key.startswith(('web/' + folder + '/', 'landing/dist/assets/')),
+        check(key in shells or key.startswith(allowed),
               'Unexpected file ' + key)
         check('..' not in Path(key).parts and (root / key).resolve() == root / key,
               'Invalid destination')
@@ -176,14 +219,14 @@ def deploy(z, root, backups, mode, read=fetch, current=service_root):
     release = packed_hash(contents)[:20]
     check(release == manifest['release'], 'Release checksum mismatch')
     saved = backups / (root.name + '-' + release)
-    keys = [k + ext for k in ROUTES for ext in ('.br', '.gz', '') if ext == '' or (root / (k + ext)).exists()]
+    keys = [k + ext for k in pages for ext in ('.br', '.gz', '') if ext == '' or (root / (k + ext)).exists()]
     now = {k: regular(root / k) for k in keys}
-    old = all(digest(now[k]) == SHELLS.get(k, DOCUMENT) for k in ROUTES)
+    old = all(digest(now[k]) == baseline[k] for k in pages)
     installed = all(now[k] == contents[k] for k in keys)
     check(old or installed, 'The website version has changed. No files replaced.')
-    verify(now, read)
+    verify(now, read, pages)
     if mode == 'check' or (mode == 'apply' and installed) or (mode == 'restore' and old):
-        print('FTI_STUDIO_ACTIVE' if installed else 'FTI_PREFLIGHT_OK', release)
+        print(success if installed else 'FTI_PREFLIGHT_OK', release)
         return
     check(current() == root, 'The service release changed')
     if mode == 'apply':
@@ -217,7 +260,7 @@ def deploy(z, root, backups, mode, read=fetch, current=service_root):
         goal = contents
     else:
         goal = {k: regular(saved / k) for k in keys}
-        check(all(digest(goal[k]) == SHELLS.get(k, DOCUMENT) for k in ROUTES), 'Invalid restore data')
+        check(all(digest(goal[k]) == baseline[k] for k in pages), 'Invalid restore data')
     changed = []
     def replace(key, data):
         path = root / key
@@ -229,28 +272,31 @@ def deploy(z, root, backups, mode, read=fetch, current=service_root):
             check(regular(root / key) == now[key], 'The site changed concurrently')
             replace(key, goal[key])
             changed.append(key)
-        verify(goal, read)
+        verify(goal, read, pages)
         check(current() == root, 'The service release changed')
     except BaseException:
         for key in reversed(changed):
             if regular(root / key) == goal[key]:
                 replace(key, now[key])
-        verify(now, read)
+        verify(now, read, pages)
         print('FTI_ROLLBACK_OK', flush=True)
         raise
-    print('FTI_STUDIO_ACTIVE' if mode == 'apply' else 'FTI_RESTORE_OK', release)
+    print(success if mode == 'apply' else 'FTI_RESTORE_OK', release)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     task = parser.add_mutually_exclusive_group()
     task.add_argument('--pack', nargs=2, type=Path)
+    task.add_argument('--pack-landing', nargs=2, type=Path)
     task.add_argument('--apply', action='store_true')
     task.add_argument('--restore', action='store_true')
     task.add_argument('--check', action='store_true')
     args = parser.parse_args()
     if args.pack:
         return pack(*args.pack)
+    if args.pack_landing:
+        return pack_landing(*args.pack_landing)
     check(os.geteuid() == 0, 'Run on the FTI website VPS as root')
     mode = 'apply' if args.apply else 'restore' if args.restore else 'check'
     with zipfile.ZipFile(sys.argv[0]) as z, open('/run/lock/fti-service-cutover.lock', 'a') as lock:

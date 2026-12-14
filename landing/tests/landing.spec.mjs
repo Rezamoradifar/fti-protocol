@@ -75,8 +75,8 @@ test('mainnet badge follows verified runtime config and failed JS leaves a reada
   await page.route('**/api/config',route=>route.fulfill({json:{chainId:56,mode:'bnb-mainnet'}}));
   await page.goto('/?lang=en');await page.locator('#live-data').scrollIntoViewIfNeeded();await expect(page.locator('.status')).toContainText('BNB Mainnet · 56');
   await page.route('**/assets/*.js',route=>route.abort());
-  await page.reload();await expect(page.locator('#fti-boot')).toBeVisible();
-  await expect(page.locator('#fti-boot a')).toHaveAttribute('href','/app/');
+  await page.reload();await expect(page.locator('[data-first-view] .hero h1')).toBeVisible();
+  await expect(page.locator('.hero .primary')).toHaveAttribute('href','/app/');
 });
 
 for(const route of ['token-site','whitepaper','roadmap'])test(`preserves public ${route} document with unavailable data`,async({page})=>{
