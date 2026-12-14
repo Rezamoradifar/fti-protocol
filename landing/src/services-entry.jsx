@@ -8,7 +8,7 @@ import '@fontsource-variable/manrope';
 import '@fontsource-variable/vazirmatn';
 import './premium.css';
 import './services-page.css';
-import mark from './assets/fti-mark.jpg';
+import mark from './assets/fti-mark-compact.webp';
 initializeLanguage();
 const view=location.pathname.startsWith('/vpn')?'vpn':'support';
 function ServicesPage(){

@@ -17,7 +17,7 @@
  #root .public-site .fti-brand svg {display:none}
  #root .public-site .fti-brand::before {
   content:"";display:inline-block;width:42px;height:42px;flex-shrink:0;
-  background:url(./assets/fti-mark.jpg) center/132%;border-radius:100%;
+  background:url(./assets/fti-mark-compact.webp) center/132%;border-radius:100%;
  }
  #root .public-site :is(.fti-header-cta,.button:not(.outline)) {
   color:var(--ink)!important;background:var(--accent)!important;border-color:transparent;border-radius:26px;

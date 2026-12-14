@@ -14,7 +14,7 @@ for(const width of [320,390,768,1440]){
         await page.goto('/');
         await expect(page.locator('h1')).toBeVisible();
         await expect(page.locator('.hero-art img')).toBeVisible();
-        expect(await page.locator('.brand-image img').first().evaluate(img=>img.complete&&img.naturalWidth===1254)).toBe(true);
+        expect(await page.locator('.brand-image img').first().evaluate(img=>img.complete&&img.naturalWidth===480&&img.naturalHeight===480)).toBe(true);
         await expect(page.locator('.quick-actions > a')).toHaveCount(4);
         await expect(page.locator('html')).toHaveAttribute('lang',lang);
         await expect(page.locator('html')).toHaveAttribute('dir',lang==='fa'?'rtl':'ltr');

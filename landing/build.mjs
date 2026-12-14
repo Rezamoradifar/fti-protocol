@@ -29,8 +29,13 @@ for(const [route,entry]of routes){
  if(!js||!meta?.cssBundle)throw new Error('Missing JS/CSS for '+entry);
  let html=template.replace('__BOOT_CSS__','/'+bootName).replace('__APP_JS__',url(js)).replace('__APP_CSS__',url(meta.cssBundle));
  if(!route){
-  const photo=Object.keys(result.metafile.outputs).find(file=>/\/fti-orbit-\w+\.webp$/.test(file));
-  if(photo)html=html.replace('</head>','<link rel="preload" as="image" href="'+url(photo)+'" fetchpriority="high"></head>');
+  const outputs=Object.keys(result.metafile.outputs);
+  const mobile=outputs.find(file=>/\/fti-orbit-mobile-\w+\.webp$/.test(file));
+  const large=outputs.find(file=>/\/fti-orbit-\w+\.webp$/.test(file));
+  const logo=outputs.find(file=>/\/fti-mark-compact-\w+\.webp$/.test(file));
+  if(!mobile||!large||!logo)throw Error('Missing responsive homepage assets');
+  const media=[[mobile,'(max-width:730px)'],[large,'(min-width:731px)'],[logo,'all']];
+  html=html.replace('</head>',media.map(([file,rule])=>'<link rel="preload" as="image" type="image/webp" media="'+rule+'" href="'+url(file)+'" fetchpriority="high">').join('')+'</head>');
  }
  const preloads=meta.imports.filter(item=>item.kind==='import-statement'&&!item.external).map(item=>'<link rel="modulepreload" href="'+url(item.path)+'">').join('');
  html=html.replace('</head>',preloads+'</head>');
