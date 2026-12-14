@@ -164,7 +164,9 @@ function syncActions(){
  $('#unknown-send-form').querySelectorAll('button').forEach(button=>button.disabled=busy||!signer);
  $('#unknown-send-form').elements.hash.disabled=busy;
  const w=wallet();const enabled={holder:!!signer&&BigInt(w?.ftiBalance||0)>0n,council:!!signer&&councilOwner,wallet:!!signer,member:!!signer&&!!w?.exists,buyer:!!signer&&BigInt(w?.units||0)>0n,reward:!!signer&&BigInt(w?.claimable||0)>0n,unlocked:!!signer&&BigInt(w?.unlocked||0)>0n,auto:!!signer&&BigInt(w?.autoPending||0)>0n};
- $('#register-form').elements.units.disabled=busy||connecting;$('#register-form').elements.sponsor.disabled=busy||connecting||!!w?.exists;
+ $('#register-form').elements.units.disabled=busy||connecting;
+ $('#register-form').querySelectorAll('[data-unit-step]').forEach(button=>button.disabled=busy||connecting);
+ $('#register-form').elements.sponsor.disabled=busy||connecting||!!w?.exists;
  const rootButton=$('#use-root-sponsor');
  rootButton.hidden=!rootSponsor||!!w?.exists;
  rootButton.disabled=busy||connecting||!rootSponsor||!!w?.exists;
@@ -640,7 +642,7 @@ $('#use-root-sponsor').onclick=()=>{
  status(t('Root inviter selected. Review your units, then continue.'));
 };
 const sponsor=new URLSearchParams(location.search).get('sponsor');if(sponsor&&isAddress(sponsor))$('#register-form').elements.sponsor.value=sponsor;
-$('#register-form').elements.units.oninput=()=>{const raw=$('#register-form').elements.units.value;text('registration-cost',/^\d+$/.test(raw)?integer(BigInt(raw)*100n)+' '+networkProfile.currency:'Enter whole units');};
+$('#register-form').elements.units.oninput=()=>{const raw=$('#register-form').elements.units.value;text('registration-cost',/^[1-9]\d*$/.test(raw)?integer(BigInt(raw)*100n)+' '+networkProfile.currency:t('Enter whole units'));};
 for(const id of ['claim','claim-rewards'])$('#'+id).onclick=()=>transaction(()=>send(()=>write('binary').claim()));
 $('#faucet').onclick=()=>{if(networkProfile.testAssets)transaction(()=>send(()=>write('usd').faucet()));};
 $('#approve-units-button').onclick=()=>transaction(async()=>{

@@ -7,10 +7,11 @@ import {gzipSync,brotliCompressSync,constants as zlibConstants} from 'node:zlib'
 const dir=path.dirname(fileURLToPath(import.meta.url)),dist=path.join(dir,'dist');
 if(fs.realpathSync(dir)==='/opt/fti-protocol/landing')throw new Error('Build in an isolated checkout, never inside the live docroot');
 fs.rmSync(dist,{recursive:true,force:true});fs.mkdirSync(dist,{recursive:true});
+const staticServices=process.env.FTI_STATIC_SERVICES==='1';
 const entries=['src/main.jsx','src/public-entry.jsx'];
 entries.push('../frontend/customer-widget.js');
 if(fs.existsSync(path.join(dir,'src/services-entry.jsx')))entries.push('src/services-entry.jsx');
-const result=await build({absWorkingDir:dir,entryPoints:entries,bundle:true,minify:true,format:'esm',splitting:true,outdir:dist,entryNames:'assets/[name]-[hash]',chunkNames:'assets/chunk-[hash]',assetNames:'assets/[name]-[hash]',publicPath:'/',metafile:true,define:{'process.env.NODE_ENV':'"production"','__FTI_APP_URL__':JSON.stringify(process.env.FTI_APP_URL||'/app/')},target:['es2022'],loader:{'.woff2':'file','.webp':'file','.jpg':'file'},alias:{react:path.join(dir,'node_modules/react'),'react-dom':path.join(dir,'node_modules/react-dom')}});
+const result=await build({absWorkingDir:dir,entryPoints:entries,bundle:true,minify:true,format:'esm',splitting:true,outdir:dist,entryNames:'assets/[name]-[hash]',chunkNames:'assets/chunk-[hash]',assetNames:'assets/[name]-[hash]',publicPath:'/',metafile:true,define:{'__FTI_STATIC_SERVICES__':String(staticServices),'process.env.NODE_ENV':'"production"','__FTI_APP_URL__':JSON.stringify(process.env.FTI_APP_URL||'/app/')},target:['es2022'],loader:{'.woff2':'file','.webp':'file','.jpg':'file'},alias:{react:path.join(dir,'node_modules/react'),'react-dom':path.join(dir,'node_modules/react-dom')}});
 const roots=new Set(Object.keys(result.metafile.inputs).map(x=>path.resolve(dir,x).replaceAll('\\','/')).filter(x=>x.includes('/node_modules/react/')).map(x=>x.split('/node_modules/react/')[0]));
 if(roots.size!==1)throw new Error('Expected exactly one React runtime');
 const url=x=>'/'+path.relative(dist,path.resolve(dir,x)).split(path.sep).join('/');
@@ -27,9 +28,13 @@ for(const [route,entry]of routes){
  const [js,meta]=Object.entries(result.metafile.outputs).find(([,meta])=>meta.entryPoint===entry&&meta.cssBundle)||[];
  if(!js||!meta?.cssBundle)throw new Error('Missing JS/CSS for '+entry);
  let html=template.replace('__BOOT_CSS__','/'+bootName).replace('__APP_JS__',url(js)).replace('__APP_CSS__',url(meta.cssBundle));
+ if(!route){
+  const photo=Object.keys(result.metafile.outputs).find(file=>/\/fti-orbit-\w+\.webp$/.test(file));
+  if(photo)html=html.replace('</head>','<link rel="preload" as="image" href="'+url(photo)+'" fetchpriority="high"></head>');
+ }
  const preloads=meta.imports.filter(item=>item.kind==='import-statement'&&!item.external).map(item=>'<link rel="modulepreload" href="'+url(item.path)+'">').join('');
  html=html.replace('</head>',preloads+'</head>');
- if(!['support','vpn'].includes(route)){
+ if(!staticServices&&!['support','vpn'].includes(route)){
   html=html.replace('</head>','<link rel="stylesheet" href="'+url(widgetMeta.cssBundle)+'" data-fti-customer-style></head>');
   html=html.replace('</body>','<script type="module" src="'+url(widgetJs)+'" data-fti-customer-entry></script></body>');
  }

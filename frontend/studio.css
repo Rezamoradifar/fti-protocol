@@ -1,0 +1,209 @@
+/* Shared visual layer. Controls, native details and the controller's hidden
+   attributes stay authoritative in every theme, including the glass setting. */
+body[data-surface]:not(.light) {
+ --bg:#050e0c; --panel:#0b1815; --panel2:#10231e; --text:#f2f7f5;
+ --muted:#a3b8b2; --accent:#91f5ca; --ink:#07281b; --line:#213a32;
+ --warning:#ecd29d; --member-border:#234037; --member-nav:#081712f5;
+}
+body[data-surface].light {
+ --bg:#f4f8f6; --panel:#fff; --panel2:#e8f2ed; --text:#112821;
+ --muted:#456359; --accent:#086444; --ink:#fff; --line:#cfdfd8;
+ --member-border:#ccded5; --member-nav:#f9fffdf5;
+}
+body[data-surface] #root :where(input,textarea,select,button,h1,h2,h3,.brand) {font-family:var(--member-font)}
+html:not([dir=rtl]) body[data-surface] #root :is(h1,h2,h3,button,.brand) {font-family:'FTI Manrope',Arial,sans-serif}
+html:not([dir=rtl]) body[data-surface] #root :is(h1,h2,h3) {letter-spacing:-.036em;font-weight:650}
+body[data-surface] #root .sidebar {background:var(--member-nav)!important;border-color:var(--line)}
+body[data-surface] #root .sidebar nav button {border-color:transparent;color:var(--muted);background:transparent;gap:12px}
+body[data-surface] #root .sidebar nav button:hover {background:var(--panel2);color:var(--text)}
+body[data-surface] #root .sidebar nav button.active {
+ color:var(--accent);border-color:color-mix(in srgb,var(--accent) 21%,transparent);
+ background:color-mix(in srgb,var(--accent) 10%,var(--panel))!important;
+}
+body[data-surface] #root .sidebar nav button.active::after {background:var(--accent)}
+body[data-surface] #root .sidebar .side-guide {background:var(--panel);border-color:var(--line);border-radius:16px}
+body[data-surface] #root .sidebar .side-guide p,.surface-links a {font-size:13px;line-height:1.75}
+body[data-surface] #root .workspace-header .connection #connect {background:var(--accent);color:var(--ink);border-radius:26px;min-height:46px;font-weight:730}
+body[data-surface] #root .workspace-header {border-color:var(--line);padding-block:8px 14px}
+body[data-surface] #root .workspace-header h1 {margin:3px 0 0;font-size:clamp(23px,2.1vw,30px)}
+body[data-surface] #root .workspace-header .eyebrow {color:var(--muted);font-size:11px}
+body[data-surface] #root .member-network-info {background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:0}
+body[data-surface] #root .member-network-info summary {color:var(--muted);min-height:43px;justify-content:flex-start;gap:10px}
+body[data-surface] #global-network {display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+body[data-surface] #global-network::before {content:"";width:9px;height:9px;background:var(--warning);transform:rotate(45deg);border-radius:2px;flex-shrink:0}
+body[data-surface] #root .status-bar {font-size:12px;line-height:1.7;color:var(--muted);padding-block:9px;min-height:unset;margin:0}
+body[data-surface] #root .status-bar:has(.error) {color:var(--error)}
+body[data-surface] #root .notice {background:var(--panel);border:1px solid var(--line);padding:11px 15px;border-radius:14px;margin:10px 0 0;font-size:12px;line-height:1.7}
+body[data-surface] #root .global-tabs {padding-block:8px;gap:10px}
+body[data-surface] #root .global-tabs a {border-radius:22px}
+body[data-surface] #root .priority-actions {margin-top:24px}
+body[data-surface] #root .priority-actions :is(a,button) {color:var(--text);background:var(--panel2)}
+body[data-surface] #root :is(.panel,.live-market,.member-balance-card,.rank-card,.metrics article,.member-personal-metrics article,.member-shortcuts button,.member-account-details,.member-protocol-details) {
+ border:1px solid var(--line);background:var(--panel);box-shadow:none;border-radius:20px;
+}
+html[data-appearance=glass] body[data-surface] #root :is(.panel,.member-personal-metrics article,.live-market,.member-shortcuts button) {
+ background:linear-gradient(125deg,color-mix(in srgb,var(--panel2) 85%,transparent),var(--panel));border-color:var(--member-border)
+}
+body[data-surface] #root :is(.member-personal-metrics article,.metrics article,.member-shortcuts button) {border-radius:16px}
+body[data-surface] #root :is(.member-personal-metrics article,.member-shortcuts button) {padding:18px}
+body[data-surface] #root :is(.member-personal-metrics article,.member-shortcuts button) :is(small,span) {font-size:12px}
+body[data-surface] #root .member-personal-metrics article svg {color:var(--accent)}
+body[data-surface] #root .member-personal-metrics article:nth-child(3) svg {color:var(--warning)}
+body[data-surface] #root .member-shortcuts button:hover {background:var(--panel2);border-color:var(--accent);transform:translateY(-2px)}
+body[data-surface] #root :is(.member-shortcuts,.member-personal-metrics,.member-summary-grid,.member-account-summary) {gap:14px;margin-block:16px}
+body[data-surface] #root .member-kicker {font-size:11px;letter-spacing:.14em}
+body[data-surface] #root :is(.panel-head,.member-readiness,.member-help,.member-invite-card,.member-branches) p {font-size:14px;line-height:1.75}
+body[data-surface] #root :is(.member-command-hero,.token-hero) {
+ position:relative;isolation:isolate;overflow:hidden;text-align:start;
+ margin:8px 0 18px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.84fr);
+ align-items:center;gap:12px;padding:clamp(26px,3vw,42px);border:1px solid #26473e;
+ background:#04110f!important;color:#f4fbf8;border-radius:24px;min-height:0;
+}
+body[data-surface] #root :is(.member-command-hero,.token-hero)::before {
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:linear-gradient(90deg,#03110e 0%,#03110eb5 34%,transparent 67%),url(../landing/src/assets/fti-portal.webp) right 54% / 79% auto no-repeat;
+ opacity:1;mask:none;transform:none;width:auto;height:auto;
+}
+body[data-surface] #root .token-hero::before {
+ background:linear-gradient(90deg,#03110e 0%,#03110ede 31%,transparent 66%),url(../landing/src/assets/fti-gold.webp) right 55% / 82% auto no-repeat;
+}
+[dir=rtl] body[data-surface] #root :is(.member-command-hero,.token-hero)::before {transform:scaleX(-1)}
+body[data-surface] #root :is(.member-command-hero,.token-hero)::after {content:none}
+body[data-surface] #root :is(.member-command-copy,.token-hero>div:first-child) {position:relative;width:auto;z-index:1;min-width:0}
+body[data-surface] #root :is(.member-command-copy,.token-hero) :is(.member-kicker,.eyebrow) {color:#b4d7c8}
+html body[data-surface] #root :is(.member-command-copy,.token-hero) h2 {margin:12px 0 14px;font-weight:550;letter-spacing:-.053em;line-height:1.06;font-size:clamp(34px,3.8vw,56px);color:#f4fbf8}
+html body[data-surface] #root :is(.member-command-copy,.token-hero) h2 em {color:#9cf4cd;font:italic 1.06em/1.04 Georgia,'Times New Roman',serif;letter-spacing:-.048em}
+html[dir=rtl] body[data-surface] #root :is(.member-command-copy,.token-hero) h2,
+html[dir=rtl] body[data-surface] #root :is(.member-command-copy,.token-hero) h2 em {font-family:var(--member-font);letter-spacing:0;font-size:clamp(28px,3.15vw,44px);font-style:normal;line-height:1.42}
+body[data-surface] #root :is(.member-command-copy,.token-hero) p {margin:0 0 21px;color:#c1d5ce;line-height:1.65;font-size:15px;max-width:45ch}
+body[data-surface] #root :is(.member-command-actions,.token-hero .actions) {display:flex;flex-flow:row wrap;gap:10px;justify-content:flex-start;align-items:center;margin:0}
+body[data-surface] #root :is(.member-command-actions,.token-hero .actions) :is(button,a) {
+ display:inline-flex;align-items:center;justify-content:center;gap:12px;width:auto;min-height:47px;font:700 14px/1.45 var(--member-font);
+ border-radius:28px;padding:12px 19px;background:#91f5ca;color:#07281b;border:1px solid transparent;
+}
+body[data-surface] #root :is(.member-command-actions,.token-hero .actions) a {color:#f4fcf8;background:#0b1815bb;border-color:#587068}
+body[data-surface] #root .member-account-signal {color:#c4d6ce;font-size:12px;margin-top:16px}
+body[data-surface] #root .member-account-signal i {background:#9badad}
+body[data-surface] #root .member-account-signal[data-state=verified] i {background:#91f5ca}
+body[data-surface] #root .member-account-signal[data-state=stale] i {background:#ecd29d}
+body[data-surface] #root :is(.member-command-orbit,.token-emblem) {display:none}
+body[data-surface] #root .token-metrics article:first-child {background:var(--panel2);border-color:var(--member-border)}
+body[data-surface] #root .token-metrics [data-state=verified] {color:var(--accent)}
+body[data-surface] #root [data-state=stale] {color:var(--warning)}
+body[data-surface] #root .v3-strip.panel {border-radius:16px;padding:19px;background:var(--panel)}
+body[data-surface] #root :is(.market-summary,.candle-toolbar,.market-metrics) {gap:10px}
+body[data-surface] #root .market-summary>div {background:var(--panel2);border-radius:15px;border-color:var(--line)}
+body[data-surface] #root .market-heading {align-items:center}
+body[data-surface] #root .market-heading h2 {font-size:24px}
+body[data-surface] #root .page-intro {padding:12px 0 16px}
+body[data-surface] #root .page-intro h2 {font-size:clamp(26px,3vw,40px);line-height:1.25}
+body[data-surface] #root .page-intro p {line-height:1.75;font-size:15px}
+body[data-surface] #root .panel :is(input,textarea,select) {border-radius:12px;min-height:48px}
+body[data-surface] #root #register-form .unit-picker {display:grid;gap:9px}
+body[data-surface] #root .unit-picker label {margin:0;cursor:text}
+body[data-surface] #root .unit-stepper {display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:6px;border-radius:17px;border:1px solid var(--member-border);padding:5px;background:var(--bg)}
+body[data-surface] #root .unit-stepper:focus-within {border-color:var(--accent)}
+body[data-surface] #root .unit-stepper button {padding:0;line-height:1;font-size:25px;border:0;border-radius:12px;color:var(--accent);background:var(--panel2);width:48px;height:48px;display:grid;place-items:center}
+body[data-surface] #root .unit-stepper button:last-child {color:var(--ink);background:var(--accent)}
+body[data-surface] #root .unit-stepper input {appearance:textfield;margin:0;text-align:center;padding:0 4px;background:none;border:0;font-size:21px;font-weight:700;min-width:0;width:100%;font-variant-numeric:tabular-nums}
+.unit-stepper input::-webkit-outer-spin-button,.unit-stepper input::-webkit-inner-spin-button {-webkit-appearance:none;margin:0}
+body[data-surface] #root #membership-availability:not([hidden]) {background:color-mix(in srgb,var(--warning) 8%,transparent);color:var(--warning);font-size:14px;line-height:1.8;margin:0;padding:14px 16px;border-inline-start:3px solid var(--warning);border-radius:10px}
+body[data-surface] #root #registration-cost {color:var(--accent);font-size:17px;overflow-wrap:anywhere}
+body[data-surface] #root :is(#register-button,#buy-button,#sell-button) {min-height:54px;border-radius:15px;font-weight:730}
+body[data-surface] #root :focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+@media(min-width:1000px){
+ body[data-surface=token] #root .sidebar {padding-block:16px}
+ body[data-surface=token] #root .sidebar nav button {min-height:45px;padding:10px 18px;border-radius:26px}
+ body[data-surface=token] #root .workspace-header {display:flex;justify-content:space-between;background:none;align-items:center}
+ body[data-surface=token] #root .workspace-header>div:first-child {display:block}
+ body[data-surface=token] #root .workspace-header .connection {background:none;flex:0 1 auto;padding:0}
+}
+@media(max-width:980px){
+ body[data-surface] #root :is(.member-command-hero,.token-hero) {grid-template-columns:minmax(0,1.5fr) minmax(0,.85fr)}
+ body[data-surface] #root .workspace-header .connection {gap:6px}
+ body[data-surface] #root .member-personal-metrics article {padding:15px}
+}
+@media(max-width:720px){
+ body[data-surface] #root .workspace-header {padding-block:2px 10px}
+ body[data-surface] #root .status-bar {font-size:12px;line-height:1.5}
+ body[data-surface] #root :is(.member-command-hero,.token-hero) {display:block;margin:6px 0 14px;border-radius:20px;padding:21px 18px}
+ body[data-surface] #root :is(.member-command-hero,.token-hero)::before {
+  background-size:100% 100%,max(98%,360px) auto;background-position:top right,100% 25%;opacity:.73;
+  mask-image:linear-gradient(90deg,transparent 11%,#000 85%);
+ }
+ body[data-surface] #root :is(.member-command-copy,.token-hero>div:first-child) {max-width:none}
+ html body[data-surface] #root :is(.member-command-copy,.token-hero) h2 {font-size:clamp(25px,6.85vw,34px);max-width:71%;line-height:1.14;margin:12px 0 18px}
+ html[dir=rtl] body[data-surface] #root :is(.member-command-copy,.token-hero) h2,
+ html[dir=rtl] body[data-surface] #root :is(.member-command-copy,.token-hero) h2 em {font-size:24px}
+ body[data-surface] #root .member-command-copy p {display:none}
+ body[data-surface] #root .token-hero p {color:#edf6f1;font-size:13px;max-width:68%;margin-bottom:14px}
+ body[data-surface] #root :is(.member-command-actions,.token-hero .actions) {gap:7px}
+ body[data-surface] #root :is(.member-command-actions,.token-hero .actions) :is(button,a) {gap:5px;flex:auto;min-height:46px;padding:10px 11px;font-size:12px}
+ body[data-surface] #root .member-account-signal {margin-top:11px}
+ body[data-surface] #root :is(.member-shortcuts,.member-personal-metrics,.member-summary-grid,.member-account-summary) {gap:10px;margin-block:12px}
+ body[data-surface] #root :is(.member-personal-metrics article,.member-shortcuts button) {padding:13px;border-radius:15px}
+ body[data-surface] #root .member-personal-metrics article small {font-size:11px}
+ body[data-surface] #root .sidebar nav button {gap:5px}
+ body[data-surface=token] #root .sidebar nav button {gap:6px;padding:8px;min-height:46px}
+ body[data-surface=token] #root .sidebar nav button svg {width:18px;height:18px}
+ body[data-surface=token] #root .sidebar {padding-block:10px;gap:6px}
+ body[data-surface=token] #root .workspace-header .connection {padding:3px;background:none}
+ body[data-surface] #root .global-tabs {gap:5px}
+ body[data-surface] #root .global-tabs a {padding:7px 10px;font-size:12px}
+ body[data-surface] #root .notice {padding:9px 11px;font-size:12px;margin-top:3px}
+ body[data-surface] #root .page-intro {padding:4px 0 12px}
+ body[data-surface] #root .page-intro p {font-size:14px}
+ body[data-surface] #root .live-market {padding:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-surface] #root * {animation:none!important;transition:none!important}
+}
+body[data-surface] #root .sidebar nav button.active {color:var(--accent)!important}
+body[data-surface] #root .sidebar nav button.active svg,body[data-surface] #root .sidebar nav button.active span {color:inherit!important}
+body[data-surface]>.fti-widget-launcher {position:static;display:flex;margin:14px auto 130px;background:var(--panel);color:var(--accent);border:1px solid var(--line);border-radius:28px}
+html body[data-surface] #root .token-hero h2 {font-size:clamp(34px,3.8vw,54px)!important}
+body[data-surface] #root .token-hero h2 em {color:#9cf4cd!important}
+body[data-surface] #root .token-hero {padding:clamp(25px,3.2vw,50px)!important}
+body[data-surface=token] #root .workspace-header {flex-flow:row wrap;align-items:center;margin-bottom:0!important;gap:10px;background:transparent!important;justify-content:space-between}
+body[data-surface=token] #root .workspace-header .connection {background:transparent!important}
+body[data-surface=token] #root .workspace-header h1 {margin:0}
+body[data-surface] #root .member-account-signal {justify-content:flex-start}
+[dir=rtl] #root .member-command-copy .member-kicker {direction:ltr;text-align:right}
+body[data-surface] #root :is(.member-command-actions a,.member-command-actions button,.token-doc-link,.side-guide a,.surface-links a) {font-variant-emoji:text}
+@media(min-width:1000px){
+ body[data-surface=token] #root .workspace-header .connection {width:auto!important;flex:0 1 auto}
+ body[data-surface=token] #root .workspace-header>div:first-child {flex:1}
+ body[data-surface=token] #root .workspace-header {padding-block:0}
+ body[data-surface=token] #root .global-tabs {padding:0 0 9px}
+}
+@media(max-width:720px){
+ body[data-surface=token] #root .workspace-header {padding:0}
+ body[data-surface] #root .token-hero {padding:20px!important}
+ html body[data-surface] #root .token-hero h2 {font-size:28px!important}
+ body[data-surface=token] #root .workspace-header .connection {min-width:0;width:100%}
+ body[data-surface=token] #root .notice {display:flex;align-items:center;gap:10px}
+ body[data-surface=token] #root .notice a {display:none}
+ body[data-surface=token] #root .global-tabs {justify-content:space-between}
+ body[data-surface=token] #root .global-tabs a {flex:1;min-height:42px}
+}
+/* Position the brand at the aperture in the token artwork. */
+body[data-surface] #root .token-hero::after {
+ content:"";position:absolute;inset:auto;inset-inline-end:11.5%;top:43%;transform:translateY(-50%);
+ width:16%;height:auto;aspect-ratio:1;pointer-events:none;
+ background:url(../landing/src/assets/fti-mark.jpg) center/cover no-repeat;
+ mix-blend-mode:screen;mask-image:radial-gradient(closest-side,#000 74%,transparent 100%);opacity:.97;
+}
+body[data-surface] #root .surface-links svg {width:17px;height:17px}
+body[data-surface] #root .member-command-actions svg {vertical-align:middle}
+body[data-surface] #root .member-shortcuts button>span[aria-hidden] svg {width:18px;height:18px}
+@media(min-width:1000px){
+ body[data-surface] #root .token-hero::before {background-position:center,right 47%}
+}
+@media(max-width:900px){
+ html[lang=en] body[data-surface=member] #root .sidebar nav button {font-size:clamp(9px,2.45vw,11px)!important;letter-spacing:-.02em;padding-inline:0}
+ html[lang=en] body[data-surface=member] #root .sidebar nav button>span {letter-spacing:inherit;font-size:inherit;white-space:nowrap;line-height:1.55}
+}
+@media(max-width:720px){
+ body[data-surface] #root .token-hero::after {width:20%;inset-inline-end:13%;top:33%}
+ body[data-surface] #root .token-hero::before {background-size:100% 100%,100% auto;background-position:top right,100% 0}
+}

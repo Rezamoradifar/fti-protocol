@@ -1,3 +1,4 @@
+import {deskText} from './desk-language.js';
 import {panelMarketTranslations} from './panel-market-translations.js';
 // Local product copy for the professional member workspace and event view.
 // English event names, hashes, addresses and FTI remain unchanged identifiers.
@@ -429,5 +430,8 @@ const sharedOverviewLabels = [
   'Selected. Use your device’s Copy command.'
 ];
 for (const [language, catalog] of Object.entries(memberTranslations)) {
+  for(const key of ['Your membership','and balances','View wallet balances, membership units and rewards.']){
+    catalog[key]=deskText(key,language);
+  }
   for (const key of sharedOverviewLabels) catalog[key] = panelMarketTranslations[language][key];
 }

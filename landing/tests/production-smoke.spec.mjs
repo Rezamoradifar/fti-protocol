@@ -102,7 +102,7 @@ async function workspace(page, path = '/app/', language = 'en') {
     // and mobile widths; its visible content starts with the token hero instead.
     await expect(page.locator('#token-home')).toBeVisible({timeout: 35000});
     await expect(page.locator('#token-home .token-hero h2')).toBeVisible();
-    await expect(page.locator('#token-home .token-hero h2')).toHaveText(/A token with\s*visible mechanics\./);
+    await expect(page.locator('#token-home .token-hero h2')).toHaveText(/FTI token\s*and reserve/);
   } else await expect(page.locator('#page-title')).toBeVisible({timeout: 35000});
   await expect(page.locator('#connect')).toBeEnabled({timeout: 35000});
   // Enabled wallet controls do not imply the initial public data read finished.

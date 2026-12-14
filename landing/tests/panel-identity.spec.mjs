@@ -14,14 +14,14 @@ for(const width of [320,390,844,1280])for(const lang of ['en','fa'])for(const th
  if(width<=900)await expect(page.locator('.fti-language select')).toHaveCSS('font-size','16px');
  await expect.poll(()=>page.locator('body').evaluate(el=>el.classList.contains('light'))).toBe(theme==='light');
  expect(await page.locator('.sidebar .brand').evaluate(el=>getComputedStyle(el,'::before').content)).toBe('none');
- expect(await page.locator('body').evaluate(el=>getComputedStyle(el).getPropertyValue('--accent').trim())).toBe(theme==='light'?'#386a37':'#c9fca2');
+ expect(await page.locator('body').evaluate(el=>getComputedStyle(el).getPropertyValue('--accent').trim())).toBe(theme==='light'?'#086444':'#91f5ca');
  const overflow=await page.locator('.sidebar a,.sidebar button,.workspace-header button,.workspace-header select,.global-tabs a,.priority-actions a').evaluateAll(els=>els.filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height&&(r.left< -1||r.right>innerWidth+1)}).map(el=>el.textContent));
  expect(overflow).toEqual([]);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  await page.locator('#theme').click();
  await expect.poll(()=>page.locator('body').evaluate(el=>el.classList.contains('light'))).toBe(theme!=='light');
  await page.locator('#theme').click();
- await expect(page.locator('#connect')).toHaveCSS('background-color',theme==='light'?'rgb(56, 106, 55)':'rgb(201, 252, 162)');
+ await expect(page.locator('#connect')).toHaveCSS('background-color',theme==='light'?'rgb(8, 100, 68)':'rgb(145, 245, 202)');
  await page.evaluate(()=>scrollTo(0,0));
  await page.screenshot({path:`test-results/panel-${width}-${lang}-${theme}.png`});
 });

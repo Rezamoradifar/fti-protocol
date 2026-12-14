@@ -6,6 +6,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.wof
 // Match the production policy: no Google stylesheet/font allowlist.
 const csp="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' https://fonts.reown.com; img-src 'self' data:; base-uri 'none'";
 http.createServer((req,res)=>{
+  if(req.url==='/api/state'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({block:112,timestamp:Math.floor(Date.now()/1000),price:'125000000000000000',reserve:'750000000000000000000',supply:'6000000000000000000000',count:'12'}));return;}
   if(req.url==='/api/config'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({chainId:97,mode:'bnb-testnet'}));return;}
   let pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
   if(pathname.endsWith('/'))pathname+='index.html';

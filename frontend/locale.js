@@ -6,6 +6,7 @@ import {landingTranslations} from './landing-translations.js';
 import {coreTranslations} from './core-translations.js';
 import {language,initializeLanguage} from './language-policy.js';
 export {language,initializeLanguage,LANGUAGES,languageInfo,changeLanguage,withLanguage,displayNumber,displayUTC} from './language-policy.js';
+import {deskText} from './desk-language.js';
 export function translate(value,lang=language,fa){
  const text=String(value);if(lang==='en')return text;
  if(completeTranslations[lang]?.[text])return completeTranslations[lang][text];
@@ -16,6 +17,7 @@ export function translate(value,lang=language,fa){
  if(memberTranslations[lang]?.[text])return memberTranslations[lang][text];
  if(panelCompletionTranslations[lang]?.[text])return panelCompletionTranslations[lang][text];
  if(panelMarketTranslations[lang]?.[text])return panelMarketTranslations[lang][text];
+ const desk=deskText(text,lang);if(desk)return desk;
  if(lang==='fa')return fa||translations[text]||dynamicText(text);
  return dynamicLocale(text,lang);
 }
